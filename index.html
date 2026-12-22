@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Lab: концерт 27 декабря</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#051d0d;--text:#f1e6c8;--accent:#d4ab5c;--field:#ffffff12}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:500 20px/1.4 "Cormorant Garamond",serif;text-align:center}
+section{max-width:480px;margin:auto;padding:24px 20px}
+h1,h2,.num{font-family:"Cormorant Garamond",serif;font-weight:600;line-height:1.1;font-variant-numeric:lining-nums}
+.poster{width:100%;display:block}
+h2{font-size:2.4rem;display:flex;align-items:center;gap:16px}
+h2::before,h2::after{content:"";flex:1;height:1px;background:var(--accent)}
+b{font-variant-numeric:lining-nums}
+.holder{aspect-ratio:3/4;display:grid;place-content:center;border:2px dashed var(--accent)}
+.num{font-size:8rem;font-weight:700;color:var(--accent);display:inline-block}
+.pop{animation:pop .7s ease}
+@keyframes pop{0%{transform:translateY(-35px) scale(1.4);opacity:0}60%{transform:scale(.9);opacity:1}100%{transform:none}}
+.bar{height:3px;background:var(--field);margin:16px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .8s}
+input,button{width:100%;font:inherit;padding:14px;border:0;border-radius:2px;margin-top:12px}
+input{background:var(--field);color:var(--text);border:1px solid #d4ab5c80}
+input::placeholder{color:#f1e6c8a0}
+button{background:var(--accent);color:var(--bg);font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--text)}
+#form{min-height:80vh;padding-top:64px}
+#msg{margin-top:16px;min-height:3em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<section>
+  <img class="poster" src="afisha.jpg" alt="Афиша концерта" onerror="this.outerHTML='<div class=&quot;poster holder&quot;><h1>Здесь будет афиша</h1></div>'">
+</section>
+<section>
+  <p>Свободных мест</p>
+  <div class="num" id="left">…</div>
+  <div class="bar"><i id="fill"></i></div>
+  <p>Придут на концерт: <b id="going">…</b> из 85</p>
+  <button onclick="document.getElementById('form').scrollIntoView()">Бронировать место</button>
+</section>
+<section id="form">
+  <h2>Бронирование</h2>
+  <input id="name" placeholder="Имя и Фамилия" autocomplete="name" maxlength="60">
+  <input id="pass" type="password" placeholder="Пароль (от 6 символов)">
+  <button id="reg">Зарегистрироваться</button>
+  <button id="book" disabled>Бронировать</button>
+  <p id="msg" role="status">Сначала зарегистрируйтесь. Уже были здесь? Введите те же имя и пароль.</p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ВСТАВЬТЕ СВОИ ДАННЫЕ из Supabase
+const URL_ = 'https://ВАШ-ПРОЕКТ.supabase.co';
+const KEY = 'ВАШ_PUBLISHABLE_ИЛИ_ANON_КЛЮЧ';
+const TOTAL = 85;
+
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+const ERR = {BAD_NAME:'Напишите имя и фамилию через пробел.', SHORT_PASS:'Пароль должен быть не короче 6 символов.',
+  BAD_PASS:'Это имя уже зарегистрировано, а пароль не подходит.', SOLD_OUT:'Мест больше нет.', NO_USER:'Войдите ещё раз.'};
+let db, user = null, count = null;
+
+function show(n){
+  if(n === count) return;
+  count = n;
+  $('left').textContent = TOTAL - n;
+  $('going').textContent = n;
+  $('fill').style.width = n / TOTAL * 100 + '%';
+  $('left').classList.remove('pop'); void $('left').offsetWidth; $('left').classList.add('pop');
+  buttons();
+}
+function buttons(){
+  const done = user && user.booked;
+  $('book').disabled = !user || done || count >= TOTAL;
+  $('book').textContent = done ? 'Место забронировано' : count >= TOTAL ? 'Мест нет' : 'Бронировать';
+}
+async function call(fn, args){
+  const {data, error} = await db.rpc(fn, args);
+  if(error){ say(ERR[error.message] || 'Не получилось связаться с сервером. Попробуйте ещё раз.'); return null; }
+  return data;
+}
+async function refresh(){
+  const n = await call('booked_count');
+  if(n !== null) show(n);
+}
+
+$('reg').onclick = async () => {
+  $('reg').disabled = true;
+  const u = await call('sign_in', {p_name:$('name').value, p_pass:$('pass').value});
+  $('reg').disabled = false;
+  if(!u) return;
+  user = u; buttons();
+  say(u.booked ? u.name + ', ваше место уже забронировано.' : u.name + ', теперь нажмите «Бронировать».');
+};
+$('book').onclick = async () => {
+  $('book').disabled = true;
+  const n = await call('book', {p_token:user.token});
+  if(n === null){ buttons(); return; }
+  user.booked = true; show(n); buttons();
+  say('Готово! Ждём вас на концерте.');
+  $('left').scrollIntoView({block:'center'});
+};
+
+try{
+  db = supabase.createClient(URL_, KEY);
+  refresh(); setInterval(refresh, 5000);
+}catch(e){ say('Сайт ещё не подключён к базе.'); }
+</script>
+</body>
+</html>
