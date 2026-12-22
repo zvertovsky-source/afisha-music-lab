@@ -21,8 +21,6 @@ b{font-variant-numeric:lining-nums}
 .num{font-size:8rem;font-weight:700;color:var(--accent);display:inline-block}
 .pop{animation:pop .7s ease}
 @keyframes pop{0%{transform:translateY(-35px) scale(1.4);opacity:0}60%{transform:scale(.9);opacity:1}100%{transform:none}}
-.bar{height:3px;background:var(--field);margin:16px 0 8px}
-.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .8s}
 input,button{width:100%;font:inherit;padding:14px;border:0;border-radius:2px;margin-top:12px}
 input{border-radius:999px;padding-inline:22px;background:var(--field);color:var(--text);border:1px solid #d4ab5c80}
 input::placeholder{color:#f1e6c8a0}
@@ -32,17 +30,24 @@ button:disabled{opacity:.4;cursor:default}
 #form{min-height:80vh;padding-top:64px}
 #msg{margin-top:16px;min-height:3em}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+@media(min-width:900px){
+main{display:grid;grid-template-columns:min(64vh,50vw) 440px;justify-content:center;align-items:center;gap:56px;min-height:100vh;padding:0 24px}
+.art{width:100%;max-width:none;padding:12px 0}
+.side section{padding:8px 0}
+.num{font-size:6rem}
+#form{min-height:0;padding-top:16px}
+}
 </style>
 </head>
 <body>
-<section>
+<main>
+<section class="art">
   <img class="poster" src="afisha.jpg" alt="Афиша концерта" onerror="this.outerHTML='<div class=&quot;poster holder&quot;><h1>Здесь будет афиша</h1></div>'">
 </section>
+<div class="side">
 <section>
   <p>Свободных мест</p>
   <div class="num" id="left">…</div>
-  <div class="bar"><i id="fill"></i></div>
-  <button onclick="document.getElementById('form').scrollIntoView()">Бронировать место</button>
 </section>
 <section id="form">
   <h2>Бронирование</h2>
@@ -52,6 +57,8 @@ button:disabled{opacity:.4;cursor:default}
   <button id="book" disabled>Бронировать</button>
   <p id="msg" role="status">Сначала зарегистрируйтесь. Уже были здесь? Введите те же имя и пароль.</p>
 </section>
+</div>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -70,7 +77,6 @@ function show(n){
   if(n === count) return;
   count = n;
   $('left').textContent = TOTAL - n;
-  $('fill').style.width = n / TOTAL * 100 + '%';
   $('left').classList.remove('pop'); void $('left').offsetWidth; $('left').classList.add('pop');
   buttons();
 }
