@@ -33,7 +33,8 @@ button:focus-visible{outline-color:var(--bg);outline-offset:-5px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 @media(min-width:900px){
 .side{max-height:100vh;overflow:auto}
-main{display:grid;grid-template-columns:min(64vh,50vw) 440px;justify-content:center;align-items:center;gap:56px;min-height:100vh;padding:0 24px}
+main{display:flex;justify-content:center;align-items:center;min-height:100vh;padding:0 24px}
+.side{width:440px}
 .art{width:100%;max-width:none;padding:12px 0}
 .side section{padding:8px 0}
 .num{font-size:6rem}
@@ -46,7 +47,6 @@ li a{color:var(--accent)}
 </head>
 <body>
 <main>
-<section class="art"><img class="poster" src="afisha.jpg" alt="Афиша концерта"></section>
 <div class="side">
 <section>
   <p>Свободных мест</p>
