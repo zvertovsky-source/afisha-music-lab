@@ -52,25 +52,22 @@ main{display:grid;grid-template-columns:min(64vh,50vw) 440px;justify-content:cen
 <section id="form">
   <h2>Бронирование</h2>
   <input id="name" placeholder="Имя и Фамилия" autocomplete="name" maxlength="60">
-  <input id="pass" type="password" placeholder="Пароль (от 6 символов)">
+  <input id="phone" type="tel" placeholder="Номер телефона" autocomplete="tel" maxlength="20">
   <button id="reg">Зарегистрироваться</button>
   <button id="book" disabled>Бронировать</button>
-  <p id="msg" role="status">Сначала зарегистрируйтесь. Уже были здесь? Введите те же имя и пароль.</p>
+  <p id="msg" role="status">Сначала зарегистрируйтесь. Уже были здесь? Введите те же имя и номер.</p>
 </section>
 </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
-// ВСТАВЬТЕ СВОИ ДАННЫЕ из Supabase
-const URL_ = 'https://enlefbdfqnivpqhxseji.supabase.co';
-const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVubGVmYmRmcW5pdnBxaHhzZWppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NzQzMDMsImV4cCI6MjExMzU1MDMwM30.3DIWbBOsf1m3-xoivZS9O_1t_C4t3N6OEQVfxR3gLL4';
 const TOTAL = 85;
 
 const $ = id => document.getElementById(id);
 const say = t => $('msg').textContent = t;
-const ERR = {BAD_NAME:'Напишите имя и фамилию через пробел.', SHORT_PASS:'Пароль должен быть не короче 6 символов.',
-  BAD_PASS:'Это имя уже зарегистрировано, а пароль не подходит.', SOLD_OUT:'Мест больше нет.', NO_USER:'Войдите ещё раз.'};
+const ERR = {BAD_NAME:'Напишите имя и фамилию через пробел.', BAD_PHONE:'Проверьте номер телефона.', PHONE_TAKEN:'Этот номер уже записан на другое имя.', SOLD_OUT:'Мест больше нет.', NO_USER:'Войдите ещё раз.'};
 let db, user = null, count = null;
 
 function show(n){
@@ -87,7 +84,7 @@ function buttons(){
 }
 async function call(fn, args){
   const {data, error} = await db.rpc(fn, args);
-  if(error){ say(ERR[error.message] || 'Не получилось связаться с сервером. Попробуйте ещё раз.'); return null; }
+  if(error){ console.error(error); say(ERR[error.message] || 'Ошибка сервера: ' + error.message); return null; }
   return data;
 }
 async function refresh(){
@@ -97,7 +94,7 @@ async function refresh(){
 
 $('reg').onclick = async () => {
   $('reg').disabled = true;
-  const u = await call('sign_in', {p_name:$('name').value, p_pass:$('pass').value});
+  const u = await call('sign_in', {p_name:$('name').value, p_phone:$('phone').value});
   $('reg').disabled = false;
   if(!u) return;
   user = u; buttons();

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Lab: список гостей</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#051d0d;--text:#f1e6c8;--accent:#d4ab5c;--field:#ffffff12}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:500 20px/1.4 "Cormorant Garamond",serif;text-align:center}
+section{max-width:480px;margin:auto;padding:24px 20px}
+h1,h2,.num{font-family:"Cormorant Garamond",serif;font-weight:600;line-height:1.1;font-variant-numeric:lining-nums}
+.poster{width:100%;display:block}
+img.poster{--x:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);--y:linear-gradient(transparent,#000 3%,#000 93%,transparent);-webkit-mask:var(--x),var(--y);-webkit-mask-composite:source-in;mask:var(--x),var(--y);mask-composite:intersect}
+h2{font-size:2.4rem;display:flex;align-items:center;gap:16px}
+h2::before,h2::after{content:"";flex:1;height:1px;background:var(--accent)}
+b{font-variant-numeric:lining-nums}
+.holder{aspect-ratio:3/4;display:grid;place-content:center;border:2px dashed var(--accent)}
+.num{font-size:8rem;font-weight:700;color:var(--accent);display:inline-block}
+.pop{animation:pop .7s ease}
+@keyframes pop{0%{transform:translateY(-35px) scale(1.4);opacity:0}60%{transform:scale(.9);opacity:1}100%{transform:none}}
+input,button{width:100%;font:inherit;padding:14px;border:0;border-radius:2px;margin-top:12px}
+input{border-radius:999px;padding-inline:22px;background:var(--field);color:var(--text);border:1px solid #d4ab5c80}
+input::placeholder{color:#f1e6c8a0}
+button{border-radius:999px;background:var(--accent);color:var(--bg);font-weight:700;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--text)}
+#form{min-height:80vh;padding-top:64px}
+#msg{margin-top:16px;min-height:3em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+@media(min-width:900px){
+.side{max-height:100vh;overflow:auto}
+main{display:grid;grid-template-columns:min(64vh,50vw) 440px;justify-content:center;align-items:center;gap:56px;min-height:100vh;padding:0 24px}
+.art{width:100%;max-width:none;padding:12px 0}
+.side section{padding:8px 0}
+.num{font-size:6rem}
+#form{min-height:0;padding-top:16px}
+}
+ul{list-style:none;padding:0;text-align:left}
+li{padding:10px 0;border-bottom:1px solid #d4ab5c50}
+li a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<section class="art"><img class="poster" src="afisha.jpg" alt="Афиша концерта"></section>
+<div class="side">
+<section>
+  <p>Свободных мест</p>
+  <div class="num" id="left">…</div>
+</section>
+<section id="form">
+  <h2>Гости</h2>
+  <input id="pass" type="password" placeholder="Пароль администратора">
+  <button id="go">Показать список</button>
+  <p id="msg" role="status"></p>
+  <ul id="list"></ul>
+</section>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+let db, pass = '';
+
+async function load(){
+  if(!pass) return;
+  const {data, error} = await db.rpc('admin_list', {p_pass:pass});
+  if(error){
+    say(error.message === 'BAD_PASS' ? 'Неверный пароль.' : 'Ошибка сервера: ' + error.message);
+    pass = ''; $('list').textContent = ''; return;
+  }
+  const booked = data.filter(g => g.booked).length;
+  $('left').textContent = 85 - booked;
+  say('Забронировали: ' + booked + '. Без брони: ' + (data.length - booked) + '.');
+  $('list').replaceChildren(...data.map((g, i) => {
+    const li = document.createElement('li'), a = document.createElement('a');
+    a.href = 'tel:+' + g.phone; a.textContent = '+' + g.phone;
+    li.append((i + 1) + '. ' + g.name + ' · ', a, g.booked ? '' : ' (без брони)');
+    return li;
+  }));
+}
+$('go').onclick = () => { pass = $('pass').value; load(); };
+try{ db = supabase.createClient(URL_, KEY); setInterval(load, 10000); }
+catch(e){ say('Сайт не подключён к базе. Проверьте config.js.'); }
+</script>
+</body>
+</html>
